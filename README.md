@@ -12,8 +12,8 @@ history came here with `git subtree split` (step R1 of Minkar's `Docs/Structure.
 
 ## How Minkar uses it
 
-Each release here publishes two files, both pinned by SHA-256 in Minkar's
-`tools/toolchain/PIN`:
+Each release here publishes two files, each pinned by URL and SHA-256 in Minkar's
+`tools/toolchain/MANIFEST.bin` and `MANIFEST.src`:
 
 - `minkar-toolchain-<version>-x86_64-linux.tar.xz`: the toolchain built, and the
   host build of LLVM that Minkar's Swift standard library is built against;
@@ -22,7 +22,8 @@ Each release here publishes two files, both pinned by SHA-256 in Minkar's
   standard library, the image's LLVM tools) and a few host tools (cctools' libmacho and
   libstuff, lzvndecode, the headers in `include/`).
 
-Minkar's build fetches both, checks them and unpacks them; it builds nothing here.
+Minkar's build fetches both (`tools/toolchain/fetch.sh`), checks their SHA-256 and the
+tools' versions (`tools/manifest.sh check`), and unpacks them; it builds nothing here.
 
 ## Building it
 
