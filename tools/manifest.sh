@@ -87,6 +87,12 @@ check_tools() {
 check_determinism() {
 	bin=$1/usr/bin
 	sdk=$(dirname "$(dirname "$1")")/SDKs/Minkar.sdk
+	# Minkar's SDK is built after the toolchain: when the toolchain has just
+	# been fetched, there is none yet to compile the test against.
+	if [ ! -d "$sdk/usr/include" ]; then
+		echo "note: determinism not checked: no SDK at $sdk yet"
+		return
+	fi
 	work=$(mktemp -d) || exit 2
 	cat > "$work/hello.c" <<-'EOF'
 	#include <stdio.h>
