@@ -1561,5 +1561,5 @@ if (XCODE)
   endforeach()
 endif()
 
-# Minkar: the toolchain's own headers (Developer/Default.xctoolchain/include).
-include_directories(${CMAKE_SOURCE_DIR}/Developer/Default.xctoolchain/include)
+# Minkar: the toolchain's own headers (include/ at its top).
+include_directories(${CMAKE_SOURCE_DIR}/../../include)

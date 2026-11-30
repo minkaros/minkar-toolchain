@@ -1,0 +1,61 @@
+Minkar's toolchain
+Copyright (c) 2026 The Minkar contributors.
+Code written for Minkar is under the BSD 2-Clause license (LICENSE-minkar).
+Code from ravynOS is under its license (LICENSE-ravynOS).
+
+Each file keeps the copyright and license notices it came with; where a
+file has its own notice, that notice applies. Where each component comes
+from, with its version or tag, is in _PROVENANCE. Components fetched at
+build time are pinned by version and SHA-256 (or commit) in the MANIFEST
+named.
+
+Everything here runs on the build host while Minkar is built. Of it, only
+what Minkar builds for itself from these sources goes into Minkar's
+system image (compiler-rt, libc++, libc++abi, libunwind, the Swift runtime
+and standard library, the LLVM tools of the image): Minkar's own NOTICE
+lists those.
+
+In this repository
+- LLVM, clang and lld (swift-6.4.2-RELEASE, LLVM 21.1.6) - Apache-2.0 WITH
+  LLVM-exception (llvm/LICENSE.TXT and the LICENSE.TXT of each project)
+- tapi (tapi-1600.0.11.8) - Apache-2.0 WITH LLVM-exception
+  (llvm/tapi/LICENSE.TXT)
+- cctools and ld64 (PureDarwin's cctools, ld64-609) - Apple Public Source
+  License 2.0, per file; cctools' as - GPL-2.0 (cctools/as/COPYING); a few
+  headers in cctools/include/foreign under the APSL 1.1 (see below)
+- mig (PureDarwin's) - Apple Public Source License 2.0
+- xar (PureDarwin's) - BSD-3-Clause (the header of each file)
+- unifdef 2.5.6 - BSD-2-Clause (unifdef/unifdef.c)
+- GNU make 4.4.1 - GPL-3.0-or-later (gmake/COPYING)
+- the CTF tools' headers (dtrace_ctf/include) - Apple Public Source
+  License 2.0, the CDDL 1.0 and the LGPL 2.0, per file; the tools build
+  from Minkar's BSD/usr.sbin/dtrace/dist (dtrace-338.100.1)
+- rpcgen - the Sun RPC license (the header of each file)
+- xcbuild (darlinghq's, main) - BSD-2-Clause and BSD-3-Clause
+  (xcbuild/LICENSE)
+- the reference platform's open-source headers (include) - Apple Public
+  Source License 2.0, per file
+- lzvndecode - BSD-3-Clause (lzvn_decode.c) and MIT (decomp.c)
+- iig - ravynOS (LICENSE-ravynOS)
+- ibtool, the Makefiles and the build files written for Minkar -
+  BSD-2-Clause (LICENSE-minkar)
+
+Fetched at build time
+- Swift 6.4.2 (swift-6.4.2-RELEASE), swift-syntax and
+  swift-experimental-string-processing - Apache-2.0 with the Runtime
+  Library Exception; swift-cmark - BSD-2-Clause (swift/MANIFEST*)
+- Swift 6.4.2 for the build host (swift.org's release for Ubuntu 24.04),
+  a build tool only - Apache-2.0 with the Runtime Library Exception
+  (swift/MANIFEST.host-swift)
+- swift-build (swift-6.4.2-RELEASE) and the packages it is built from:
+  swift-llbuild, swift-driver, swift-tools-protocols and
+  swift-tools-support-core (swift-6.4.2-RELEASE), swift-system 1.8.1,
+  swift-argument-parser 1.8.2, swift-toolchain-sqlite 1.0.13 - Apache-2.0
+  (with the Runtime Library Exception where they say so); SQLite in
+  swift-toolchain-sqlite is in the public domain (swift-build/MANIFEST*)
+
+Files under the Apple Public Source License 1.1
+Four headers keep the APSL 1.1 they came with: dtrace_ctf/include/
+darwin_shim.h, include/i386/_limits.h, include/arm/_limits.h and
+cctools/include/foreign/ppc/_limits.h. They are build-host headers;
+none of them is in Minkar's image.

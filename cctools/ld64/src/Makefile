@@ -7,14 +7,14 @@ FLAGS += -D__DARWIN_UNIX03 -D_DARWIN_C_SOURCE -Wno-\#warnings \
 	 -I${.CURDIR} -I${.CURDIR}/..  -I${.CURDIR}/../..  \
 	 -I${.CURDIR}/abstraction -I${.CURDIR}/ld/parsers \
 	 -I${.CURDIR}/ld/passes -I${.CURDIR}/ld -I${.CURDIR}/llvm \
-	 -I${DEVEL}/Default.xctoolchain/llvm/tapi/include -I${.OBJDIR} \
-	 -I${DEVEL}/Default.xctoolchain/llvm/llvm/include \
+	 -I${.CURDIR}/../../../llvm/tapi/include -I${.OBJDIR} \
+	 -I${.CURDIR}/../../../llvm/llvm/include \
 	 -I${ROOT_SOURCE_DIR}/Kernel/xnu/osfmk \
-	 -I${ROOT_SOURCE_DIR}/Developer/Default.xctoolchain/include/Private \
+	 -I${.CURDIR}/../../../include/Private \
 	 -I${TOOLCHAIN}/usr/include -I${ROOT_SOURCE_DIR}/Kernel/Extensions/corecrypto/include \
 	 -I${ROOT_SOURCE_DIR}/Libraries/libmalloc/include \
 	 -I${.CURDIR}/../../include -I${.CURDIR}/../../include/foreign \
-	 -I${ROOT_BINARY_DIR}${ROOT_SOURCE_DIR}/Developer/Default.xctoolchain \
+	 -I${.OBJDIR}/../../.. \
 	 -I${ROOT_SOURCE_DIR}/Kernel/xnu/libkern
 
 LDFLAGS += -L${TOOLCHAIN}/usr/lib -ltapi -lxar -lstuff \

@@ -1,7 +1,7 @@
 CC := ${HOST_CC}
 SRCS = arch.c getsecbyname.c getsegbyname.c
 OBJS = ${SRCS:%.c=%.o}
-CFLAGS += -I${DEVEL}/Default.xctoolchain/dtrace_ctf/include
+CFLAGS += -I${.CURDIR}/../../dtrace_ctf/include
 
 all: ${TOOLCHAIN}/usr/lib/libmacho.a
 

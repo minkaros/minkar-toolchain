@@ -26,7 +26,7 @@ CACHE ?=	${ROOT_BINARY_DIR:U${.OBJDIR}}/src-cache
 LLVM_SRC =	${.CURDIR}/../llvm
 LLVM_HOST =	${.OBJDIR}/../llvm_host
 
-# Our patches to Swift (in Developer/Default.xctoolchain/swift/patches); none
+# Our patches to Swift (in swift/patches); none
 # since 6.4.2.
 PATCHES =
 

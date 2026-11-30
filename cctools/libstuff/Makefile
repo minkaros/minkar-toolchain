@@ -43,7 +43,7 @@ SRCS =	allocate.c \
 	writeout.c
 
 OBJS = ${SRCS:%.c=%.o}
-CFLAGS += -I${DEVEL}/Default.xctoolchain/dtrace_ctf/include \
+CFLAGS += -I${.CURDIR}/../../dtrace_ctf/include \
 	  -I${.CURDIR}/../include -D__DARWIN_UNIX03 -DPROGRAM_PREFIX=\"\"
 .if "${.MAKE.OS}" == "Linux"
 CFLAGS += -w -std=gnu99 -UHAVE_STRMODE -D__private_extern__=extern

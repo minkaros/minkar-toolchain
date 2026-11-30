@@ -18,7 +18,7 @@ CFLAGS += -DMIG_VERSION=\"\" -D__APPLE_CPP__ -D__LITTLE_ENDIAN__ \
 .if "${.MAKE.OS}" == "Linux"
 CFLAGS += -I${.CURDIR}/../cctools/include/foreign \
 	  -I${.CURDIR}/../cctools/include \
-	  -I${DEVEL}/Default.xctoolchain/include \
+	  -I${.CURDIR}/../include \
 	  -I${ROOT_SOURCE_DIR}/Kernel/xnu/EXTERNAL_HEADERS \
 	  -w -std=c99 -Wno-implicit-function-declaration
 .endif
