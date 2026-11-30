@@ -78,7 +78,9 @@ check_tools() {
 		cmd=${tool%%: *}
 		want=${tool#*: }
 		# The tool's own words, whatever its exit status.
-		have=$(cd /tmp && $bin/$cmd 2>&1 | tr -s ' ' | grep -F -- "$want" | head -1)
+		# Without a calling make's flags: gmake rejects bmake's (-J, -m).
+		have=$(cd /tmp && env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL $bin/$cmd 2>&1 |
+		    tr -s ' ' | grep -F -- "$want" | head -1)
 		[ -n "$have" ] || bad "$name: '$cmd' does not print '$want'"
 	done < "$MANIFEST"
 }
