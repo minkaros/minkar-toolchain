@@ -1,6 +1,8 @@
 CC := ${HOST_CC}
 CXX := ${HOST_CXX}
 
+# x86-64 and arm64 (AArch64), with the build's own architecture (CpuArch,
+# x86_64 on the build host) as the default triple.
 all: install-llvm
 
 .if "${.MAKE.OS}" != "Darwin"
@@ -43,7 +45,7 @@ install-llvm-now: .PHONY
 	-DCMAKE_INSTALL_PREFIX=${TOOLCHAIN}/usr \
 	-DLLVM_BOOTSTRAP_DEFAULT_TARGET_TRIPLE=${CpuArch}-apple-darwin \
 	-DLLVM_DEFAULT_TARGET_TRIPLE=${CpuArch}-apple-darwin \
-	-DLLVM_TARGETS_TO_BUILD=${BuildArch} \
+	-DLLVM_TARGETS_TO_BUILD="X86;AArch64" \
 	-DLLVM_ENABLE_LTO=OFF \
 	-DLLVM_APPEND_VC_REV=OFF \
 	-DLLVM_ENABLE_PROJECTS="clang;tapi;lld" \

@@ -18,7 +18,7 @@
 # The host builds it with clang (not gcc), cmake and ninja: see README.md. The build exports SOURCE_DATE_EPOCH (the last
 # commit's date), so __DATE__ and __TIME__ in the tools do not change
 # their bytes.
-llvm | llvm | swift-6.4.2-RELEASE (LLVM 21.1.6), tapi-1600.0.11.8 (libtapi, on LLVM 21) | 86613747212c96a7f1ef99f798e524b50e3e3398 | clang --version: Apple clang version 21.1.6
+llvm | llvm | swift-6.4.2-RELEASE (LLVM 21.1.6), tapi-1600.0.11.8 (libtapi, on LLVM 21) | 69b43e86ccad699c4c51c5a02af92ba24982cb2f | clang --version: Apple clang version 21.1.6
 cctools | cctools | PureDarwin cctools, ld64-609 | 155bb1cc921eba058e1225e3ffc73aa1fcc04c25 | ld64 -v: PROJECT:pdcctools
 mig | mig | PureDarwin mig | 4091d28b5f84b7757fcdeebbf67e7dff784a5f06 | -
 xar | xar | PureDarwin xar | 778e860acbf15e96b615735caf87c99bf6a3ed5a | -
