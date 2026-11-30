@@ -42,6 +42,14 @@ packages. A release's archives are made with `tools/package.sh` and checked with
 `tools/manifest.sh check <toolchain>`: the sources' trees, each tool's version, and
 that the same input compiles, links and archives to the same bytes twice.
 
+## Credits
+
+This toolchain comes from [ravynOS](https://github.com/ravynsoft/ravynos)'s own
+(`Developer/Default.xctoolchain`), which Minkar took over when it forked ravynOS; much of
+its history is ravynOS's. Its contributors up to the fork are listed in
+[CREDITS-ravynOS.txt](CREDITS-ravynOS.txt), and ravynOS's license is in
+[LICENSE-ravynOS](LICENSE-ravynOS).
+
 ## Licenses
 
 Each component keeps its own license; `NOTICE` lists them, with the file that holds
