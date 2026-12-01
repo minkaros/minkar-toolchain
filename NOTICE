@@ -23,7 +23,8 @@ In this repository
 - cctools and ld64 (PureDarwin's cctools, ld64-609) - Apple Public Source
   License 2.0, per file; cctools' as - GPL-2.0 (cctools/as/COPYING)
 - mig (bootstrap_cmds-138, Darwin 25's) - Apple Public Source License 2.0;
-  lexxer.l and mig.sh under the APSL 1.0 (see below)
+  mig.sh under the APSL 1.0 (see below); lexxer.l is Minkar's own
+  (BSD-2-Clause)
 - xar (PureDarwin's) - BSD-3-Clause (the header of each file)
 - unifdef 2.5.6 - BSD-2-Clause (unifdef/unifdef.c)
 - GNU make 4.4.1 - GPL-3.0-or-later (gmake/COPYING)
@@ -62,8 +63,11 @@ Fetched at build time
   swift-toolchain-sqlite is in the public domain (swift-build/MANIFEST*)
 
 Files under earlier versions of the Apple Public Source License
-Two files of mig keep the APSL 1.0 they came with: mig/lexxer.l and
-mig/mig.sh; they are to be replaced. include/i386/_limits.h,
+One file of mig keeps the APSL 1.0 it came with: mig/mig.sh; it is to
+be replaced. mig/lexxer.l, which was under the APSL 1.0, is Minkar's own
+(BSD-2-Clause), written in a clean room from the rest of mig and checked
+against the original's output on every .defs file of the tree.
+include/i386/_limits.h,
 include/arm/_limits.h and cctools/include/foreign/ppc/_limits.h, which
 were under the APSL 1.1, are Minkar's own (BSD-2-Clause), written in a
 clean room from the headers that include them.

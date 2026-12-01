@@ -1,314 +1,327 @@
-%k 10000
-%n 5000
-%a 20000
-%e 10000
-%p 25000
-
-Ident		([A-Za-z_][A-Za-z_0-9]*)
-Number		([0-9]+)
-String		([-/._$A-Za-z0-9]+)
-QString		(\"[^"\n]*\")
-AString		(\<[^>\n]*\>)
-FileName	({QString}|{AString})
-
-/* new flex syntax to accomplish the same thing as #define YY_NO_UNPUT */
-%option nounput
-
 %{
 /*
- * Copyright (c) 1999-2018 Apple, Inc. All rights reserved.
+ * SPDX-License-Identifier: BSD-2-Clause
+ * Copyright (c) 2026 The Minkar contributors
+ * Part of Minkar.
  *
- * @APPLE_LICENSE_HEADER_START@
+ * migcom's scanner, written for Minkar in a clean room from what the rest
+ * of mig asks of it (parser.y's tokens and the Look*() calls of lexxer.h,
+ * error.c's lineno and yyinname, type.c's use of the symbolic types) and
+ * from the published descriptions of the MIG language. Its input is the
+ * C preprocessor's output: "# <line> "<file>"" lines say where the text
+ * that follows comes from.
  *
- * "Portions Copyright (c) 1999, 2008 Apple Inc.  All Rights
- * Reserved.  This file contains Original Code and/or Modifications of
- * Original Code as defined in and that are subject to the Apple Public
- * Source License Version 1.0 (the 'License').  You may not use this file
- * except in compliance with the License.  Please obtain a copy of the
- * License at http://www.apple.com/publicsource and read it before using
- * this file.
- *
- * The Original Code and all software distributed under the License are
- * distributed on an 'AS IS' basis, WITHOUT WARRANTY OF ANY KIND, EITHER
- * EXPRESS OR IMPLIED, AND APPLE HEREBY DISCLAIMS ALL SUCH WARRANTIES,
- * INCLUDING WITHOUT LIMITATION, ANY WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE OR NON-INFRINGEMENT.  Please see the
- * License for the specific language governing rights and limitations
- * under the License."
- *
- * @APPLE_LICENSE_HEADER_END@
+ * Keywords, symbolic types and IPC flags are recognized whatever their
+ * case. The parser switches the scanner into one of three states just
+ * before the token that needs it, and the scanner goes back to the
+ * normal state after that token:
+ * LookString	a word of letters, digits and _ . - $ / (the value of
+ *		MsgOption, WaitTime, SendTime, ConsumeOnSendError)
+ * LookFileName	a file name with its "" or <> (the import statements)
+ * LookQString	a quoted string, with its quotes (RCSId)
  */
-/*
- * Mach Operating System
- * Copyright (c) 1991,1990 Carnegie Mellon University
- * All Rights Reserved.
- *
- * Permission to use, copy, modify and distribute this software and its
- * documentation is hereby granted, provided that both the copyright
- * notice and this permission notice appear in all copies of the
- * software, derivative works or modified versions, and any portions
- * thereof, and that both notices appear in supporting documentation.
- *
- * CARNEGIE MELLON ALLOWS FREE USE OF THIS SOFTWARE IN ITS "AS IS"
- * CONDITION.  CARNEGIE MELLON DISCLAIMS ANY LIABILITY OF ANY KIND FOR
- * ANY DAMAGES WHATSOEVER RESULTING FROM THE USE OF THIS SOFTWARE.
- *
- * Carnegie Mellon requests users of this software to return to
- *
- *  Software Distribution Coordinator  or  Software.Distribution@CS.CMU.EDU
- *  School of Computer Science
- *  Carnegie Mellon University
- *  Pittsburgh PA 15213-3890
- *
- * any improvements or extensions that they make and grant Carnegie Mellon
- * the rights to redistribute these changes.
- */
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+#include <mach/message.h>
 
 #include "strdefs.h"
 #include "type.h"
-#include <sys/types.h>
-#include <mach/message.h>
-#include <mach/std_types.h>
 #include "statement.h"
+#include "routine.h"
 #include "global.h"
-#include "y.tab.h" // was parser.h
+#include "error.h"
 #include "lexxer.h"
-#include "mig_machine.h"
+#include "y.tab.h"
 
-#define	PortSize	(sizeof (mach_port_t) * NBBY)
-#ifdef	__STDC__
-#define stringize(x)	#x
-#else	/* __STDC__ */
-#define	stringize(x)	"x"
-#endif	/* __STDC__ */
+/*
+ * After a "# <line>" directive, the line the scanner is on plus one:
+ * error.c prints lineno - 1. Text with no directive starts at 0.
+ */
+int lineno = 0;
 
-#ifdef	LDEBUG
-#define RETURN(sym)							\
-{									\
-    printf("yylex: returning '%s' (%d)\n", stringize(sym), (sym));	\
-    return (sym);							\
-}
-#else	/* LDEBUG */
-#define RETURN(sym)	return (sym)
-#endif	/* LDEBUG */
-
-#define	TPRETURN(intype, outtype, tsize)				\
-{									\
-    yylval.symtype.innumber = (intype);					\
-    yylval.symtype.instr = stringize(intype);				\
-    yylval.symtype.outnumber = (outtype);				\
-    yylval.symtype.outstr = stringize(outtype);				\
-    yylval.symtype.size = (tsize);					\
-    RETURN(sySymbolicType);						\
-}
-
-#define	TRETURN(type, tsize)	TPRETURN(type,type,tsize)
-
-#define SAVE(s)		do {oldYYBegin = s; BEGIN s; } while (0)
-
-#define RESTORE		BEGIN oldYYBegin
-
-#define	FRETURN(val)							\
-{									\
-    yylval.flag = (val);						\
-    RETURN(syIPCFlag);							\
-}
-
-#define YY_NO_UNPUT	/* suppress yyunput generation */
-
-static int	oldYYBegin = 0;
-
-int lineno = 0;			/* Replaces lex yylineno */
-
-static void doSharp(char *); /* process body of # directives */
-extern void yyerror(char *);
+static int keyword(const char *word);
+static void cpp_line(const char *text);
 %}
 
-%Start	Normal String FileName QString SkipToEOL
+%option noyywrap nounput noinput never-interactive
+
+%x String FileName QString
+
+ID	[A-Za-z_][A-Za-z0-9_]*
+WS	[ \t\f\r\v]
 
 %%
 
-<Normal>[Rr][Oo][Uu][Tt][Ii][Nn][Ee]		RETURN(syRoutine);
-<Normal>[Ss][Ii][Mm][Pp][Ll][Ee][Rr][Oo][Uu][Tt][Ii][Nn][Ee] RETURN(sySimpleRoutine);
-<Normal>[Ss][Uu][Bb][Ss][Yy][Ss][Tt][Ee][Mm]	RETURN(sySubsystem);
-<Normal>[Mm][Ss][Gg][Oo][Pp][Tt][Ii][Oo][Nn]	RETURN(syMsgOption);
-<Normal>[Uu][Ss][Ee][Ss][Pp][Ee][Cc][Ii][Aa][Ll][Rr][Ee][Pp][Ll][Yy][Pp][Oo][Rr][Tt]    RETURN(syUseSpecialReplyPort);
-<Normal>[Cc][Oo][Nn][Ss][Uu][Mm][Ee][Oo][Nn][Ss][Ee][Nn][Dd][Ee][Rr][Rr][Oo][Rr]    RETURN(syConsumeOnSendError);
-<Normal>[Mm][Ss][Gg][Ss][Ee][Qq][Nn][Oo]	RETURN(syMsgSeqno);
-<Normal>[Ww][Aa][Ii][Tt][Tt][Ii][Mm][Ee]	RETURN(syWaitTime);
-<Normal>[Ss][Ee][Nn][Dd][Tt][Ii][Mm][Ee]	RETURN(sySendTime);
-<Normal>[Nn][Oo][Ww][Aa][Ii][Tt][Tt][Ii][Mm][Ee]	RETURN(syNoWaitTime);
-<Normal>[Nn][Oo][Ss][Ee][Nn][Dd][Tt][Ii][Mm][Ee]	RETURN(syNoSendTime);
-<Normal>[Ii][Nn]				RETURN(syIn);
-<Normal>[Oo][Uu][Tt]				RETURN(syOut);
-<Normal>[Uu][Ss][Ee][Rr][Ii][Mm][Pp][Ll]		RETURN(syUserImpl);
-<Normal>[Ss][Ee][Rr][Vv][Ee][Rr][Ii][Mm][Pp][Ll]	RETURN(syServerImpl);
-<Normal>[Ss][Ee][Cc][Tt][Oo][Kk][Ee][Nn]	RETURN(sySecToken);
-<Normal>[Ss][Ee][Rr][Vv][Ee][Rr][Ss][Ee][Cc][Tt][Oo][Kk][Ee][Nn] RETURN(syServerSecToken);
-<Normal>[Uu][Ss][Ee][Rr][Ss][Ee][Cc][Tt][Oo][Kk][Ee][Nn]	RETURN(syUserSecToken);
-<Normal>[Aa][Uu][Dd][Ii][Tt][Tt][Oo][Kk][Ee][Nn]	RETURN(syAuditToken);
-<Normal>[Ss][Ee][Rr][Vv][Ee][Rr][Aa][Uu][Dd][Ii][Tt][Tt][Oo][Kk][Ee][Nn] RETURN(syServerAuditToken);
-<Normal>[Uu][Ss][Ee][Rr][Aa][Uu][Dd][Ii][Tt][Tt][Oo][Kk][Ee][Nn]	RETURN(syUserAuditToken);
-<Normal>[Ss][Ee][Rr][Vv][Ee][Rr][Cc][Oo][Nn][Tt][Ee][Xx][Tt][Tt][Oo][Kk][Ee][Nn]	RETURN(syServerContextToken);
-<Normal>[Ii][Nn][Oo][Uu][Tt]			RETURN(syInOut);
-<Normal>[Rr][Ee][Qq][Uu][Ee][Ss][Tt][Pp][Oo][Rr][Tt]	RETURN(syRequestPort);
-<Normal>[Rr][Ee][Pp][Ll][Yy][Pp][Oo][Rr][Tt]		RETURN(syReplyPort);
-<Normal>[Uu][Rr][Ee][Pp][Ll][Yy][Pp][Oo][Rr][Tt]	RETURN(syUReplyPort);
-<Normal>[Ss][Rr][Ee][Pp][Ll][Yy][Pp][Oo][Rr][Tt]	RETURN(sySReplyPort);
-<Normal>[Aa][Rr][Rr][Aa][Yy]			RETURN(syArray);
-<Normal>[Oo][Ff]				RETURN(syOf);
-<Normal>[Ee][Rr][Rr][Oo][Rr]			RETURN(syErrorProc);
-<Normal>[Ss][Ee][Rr][Vv][Ee][Rr][Pp][Rr][Ee][Ff][Ii][Xx] RETURN(syServerPrefix);
-<Normal>[Uu][Ss][Ee][Rr][Pp][Rr][Ee][Ff][Ii][Xx]	RETURN(syUserPrefix);
-<Normal>[Ss][Ee][Rr][Vv][Ee][Rr][Dd][Ee][Mm][Uu][Xx]	RETURN(syServerDemux);
-<Normal>[Rr][Cc][Ss][Ii][Dd]			RETURN(syRCSId);
-<Normal>[Ii][Mm][Pp][Oo][Rr][Tt]		RETURN(syImport);
-<Normal>[Uu][Ii][Mm][Pp][Oo][Rr][Tt]		RETURN(syUImport);
-<Normal>[Ss][Ii][Mm][Pp][Oo][Rr][Tt]		RETURN(sySImport);
-<Normal>[Dd][Ii][Mm][Pp][Oo][Rr][Tt]		RETURN(syDImport);
-<Normal>[Ii][Ii][Mm][Pp][Oo][Rr][Tt]		RETURN(syIImport);
-<Normal>[Tt][Yy][Pp][Ee]			RETURN(syType);
-<Normal>[Kk][Ee][Rr][Nn][Ee][Ll][Ss][Ee][Rr][Vv][Ee][Rr] RETURN(syKernelServer);
-<Normal>[Kk][Ee][Rr][Nn][Ee][Ll][Uu][Ss][Ee][Rr]	RETURN(syKernelUser);
-<Normal>[Ss][Kk][Ii][Pp]			RETURN(sySkip);
-<Normal>[Ss][Tt][Rr][Uu][Cc][Tt]		RETURN(syStruct);
-<Normal>[Ii][Nn][Tt][Rr][Aa][Nn]		RETURN(syInTran);
-<Normal>[Oo][Uu][Tt][Tt][Rr][Aa][Nn]		RETURN(syOutTran);
-<Normal>[Dd][Ee][Ss][Tt][Rr][Uu][Cc][Tt][Oo][Rr]	RETURN(syDestructor);
-<Normal>[Cc][Tt][Yy][Pp][Ee]				RETURN(syCType);
-<Normal>[Cc][Uu][Ss][Ee][Rr][Tt][Yy][Pp][Ee]		RETURN(syCUserType);
-<Normal>[Cc][Ss][Ee][Rr][Vv][Ee][Rr][Tt][Yy][Pp][Ee]	RETURN(syCServerType);
-<Normal>[Cc]_[Ss][Tt][Rr][Ii][Nn][Gg]			RETURN(syCString);
+<INITIAL,String,FileName,QString>^{WS}*#.*\n	{ cpp_line(yytext); }
+<INITIAL,String,FileName,QString>\n		{ lineno++; }
+<INITIAL,String,FileName,QString>{WS}+		;
 
-<Normal>[Ss][Aa][Mm][Ee][Cc][Oo][Uu][Nn][Tt] 		FRETURN(flSameCount);
-<Normal>[Rr][Ee][Tt][Cc][Oo][Dd][Ee] 			FRETURN(flRetCode);
-<Normal>[Pp][Hh][Yy][Ss][Ii][Cc][Aa][Ll][Cc][Oo][Pp][Yy] FRETURN(flPhysicalCopy);
-<Normal>[Oo][Vv][Ee][Rr][Ww][Rr][Ii][Tt][Ee]	FRETURN(flOverwrite);
-<Normal>[Dd][Ee][Aa][Ll][Ll][Oo][Cc]		FRETURN(flDealloc);
-<Normal>[Nn][Oo][Tt][Dd][Ee][Aa][Ll][Ll][Oo][Cc] FRETURN(flNotDealloc);
-<Normal>[Cc][Oo][Uu][Nn][Tt][Ii][Nn][Oo][Uu][Tt] FRETURN(flCountInOut);
-<Normal>[Pp][Oo][Ll][Yy][Mm][Oo][Rr][Pp][Hh][Ii][Cc]	TPRETURN(MACH_MSG_TYPE_POLYMORPHIC, MACH_MSG_TYPE_POLYMORPHIC, PortSize);
-<Normal>[Aa][Uu][Tt][Oo]			FRETURN(flAuto);
-<Normal>[Cc][Oo][Nn][Ss][Tt]			FRETURN(flConst);
-<Normal>"PointerTo"				RETURN(syPointerTo);
-<Normal>"PointerToIfNot"		      	RETURN(syPointerToIfNot);
-<Normal>"ValueOf"				RETURN(syValueOf);
-<Normal>"UserTypeLimit"				RETURN(syUserTypeLimit);
-<Normal>"OnStackLimit"                          RETURN(syOnStackLimit);
+<String>[-A-Za-z0-9_.$/]+	{
+			BEGIN(INITIAL);
+			yylval.string = strmake(yytext);
+			return syString;
+		}
+<FileName>\"[^"\n]*\"|<[^>\n]*>	{
+			BEGIN(INITIAL);
+			yylval.string = strmake(yytext);
+			return syFileName;
+		}
+<QString>\"[^"\n]*\"	{
+			BEGIN(INITIAL);
+			yylval.string = strmake(yytext);
+			return syQString;
+		}
+<String,FileName,QString>.	{
+			/* Not what the parser waited for: scan it as usual. */
+			BEGIN(INITIAL);
+			yyless(0);
+		}
 
+[0-9]+			{ yylval.number = (u_int)strtoul(yytext, NULL, 10); return syNumber; }
+{ID}			{ return keyword(yytext); }
 
-<Normal>"MACH_MSG_TYPE_UNSTRUCTURED"	TRETURN(MACH_MSG_TYPE_UNSTRUCTURED,0);
-<Normal>"MACH_MSG_TYPE_BIT"		TRETURN(MACH_MSG_TYPE_BIT,1);
-<Normal>"MACH_MSG_TYPE_BOOLEAN"		TRETURN(MACH_MSG_TYPE_BOOLEAN,32);
-<Normal>"MACH_MSG_TYPE_INTEGER_8"	TRETURN(MACH_MSG_TYPE_INTEGER_8,8);
-<Normal>"MACH_MSG_TYPE_INTEGER_16"	TRETURN(MACH_MSG_TYPE_INTEGER_16,16);
-<Normal>"MACH_MSG_TYPE_INTEGER_32"	TRETURN(MACH_MSG_TYPE_INTEGER_32,32);
-<Normal>"MACH_MSG_TYPE_INTEGER_64"	TRETURN(MACH_MSG_TYPE_INTEGER_64,64);
-<Normal>"MACH_MSG_TYPE_REAL_32"		TRETURN(MACH_MSG_TYPE_REAL_32,32);
-<Normal>"MACH_MSG_TYPE_REAL_64"		TRETURN(MACH_MSG_TYPE_REAL_64,64);
-<Normal>"MACH_MSG_TYPE_CHAR"		TRETURN(MACH_MSG_TYPE_CHAR,8);
-<Normal>"MACH_MSG_TYPE_BYTE"		TRETURN(MACH_MSG_TYPE_BYTE,8);
-
-<Normal>"MACH_MSG_TYPE_MOVE_RECEIVE"	TPRETURN(MACH_MSG_TYPE_MOVE_RECEIVE,MACH_MSG_TYPE_PORT_RECEIVE,PortSize);
-<Normal>"MACH_MSG_TYPE_COPY_SEND"	TPRETURN(MACH_MSG_TYPE_COPY_SEND,MACH_MSG_TYPE_PORT_SEND,PortSize);
-<Normal>"MACH_MSG_TYPE_MAKE_SEND"	TPRETURN(MACH_MSG_TYPE_MAKE_SEND,MACH_MSG_TYPE_PORT_SEND,PortSize);
-<Normal>"MACH_MSG_TYPE_MOVE_SEND"	TPRETURN(MACH_MSG_TYPE_MOVE_SEND,MACH_MSG_TYPE_PORT_SEND,PortSize);
-<Normal>"MACH_MSG_TYPE_MAKE_SEND_ONCE"	TPRETURN(MACH_MSG_TYPE_MAKE_SEND_ONCE,MACH_MSG_TYPE_PORT_SEND_ONCE,PortSize);
-<Normal>"MACH_MSG_TYPE_MOVE_SEND_ONCE"	TPRETURN(MACH_MSG_TYPE_MOVE_SEND_ONCE,MACH_MSG_TYPE_PORT_SEND_ONCE,PortSize);
-
-<Normal>"MACH_MSG_TYPE_PORT_NAME"	TRETURN(MACH_MSG_TYPE_PORT_NAME,PortSize);
-<Normal>"MACH_MSG_TYPE_PORT_RECEIVE"	TPRETURN(MACH_MSG_TYPE_POLYMORPHIC,MACH_MSG_TYPE_PORT_RECEIVE,PortSize);
-<Normal>"MACH_MSG_TYPE_PORT_SEND"	TPRETURN(MACH_MSG_TYPE_POLYMORPHIC,MACH_MSG_TYPE_PORT_SEND,PortSize);
-<Normal>"MACH_MSG_TYPE_PORT_SEND_ONCE"	TPRETURN(MACH_MSG_TYPE_POLYMORPHIC,MACH_MSG_TYPE_PORT_SEND_ONCE,PortSize);
-<Normal>"MACH_MSG_TYPE_POLYMORPHIC"	TPRETURN(MACH_MSG_TYPE_POLYMORPHIC, MACH_MSG_TYPE_POLYMORPHIC, PortSize);
-
-<Normal>":"		RETURN(syColon);
-<Normal>";"		RETURN(sySemi);
-<Normal>","		RETURN(syComma);
-<Normal>"+"		RETURN(syPlus);
-<Normal>"-"		RETURN(syMinus);
-<Normal>"*"		RETURN(syStar);
-<Normal>"/"		RETURN(syDiv);
-<Normal>"("		RETURN(syLParen);
-<Normal>")"		RETURN(syRParen);
-<Normal>"="		RETURN(syEqual);
-<Normal>"^"		RETURN(syCaret);
-<Normal>"~"		RETURN(syTilde);
-<Normal>"<"		RETURN(syLAngle);
-<Normal>">"		RETURN(syRAngle);
-<Normal>"["		RETURN(syLBrack);
-<Normal>"]"		RETURN(syRBrack);
-<Normal>"|"		RETURN(syBar);
-
-<Normal>{Ident}		{ yylval.identifier = strmake(yytext);
-			  RETURN(syIdentifier); }
-<Normal>{Number}	{ yylval.number = atoi(yytext); RETURN(syNumber); }
-
-<String>{String}	{ yylval.string = strmake(yytext);
-			  SAVE(Normal); RETURN(syString); }
-<FileName>{FileName}	{ yylval.string = strmake(yytext);
-			  SAVE(Normal); RETURN(syFileName); }
-<QString>{QString}	{ yylval.string = strmake(yytext);
-			  SAVE(Normal); RETURN(syQString); }
-
-^\#[ \t]*{Number}[ \t]*\"[^"]*\"	{ doSharp(yytext+1);
-					  BEGIN SkipToEOL; }
-^\#\ *{Number}				{ doSharp(yytext+1);
-					  BEGIN SkipToEOL; }
-^\#pragma				{ BEGIN SkipToEOL; }
-^\#					{ yyerror("illegal # directive");
-					  BEGIN SkipToEOL; }
-
-<SkipToEOL>\n		{ RESTORE; lineno++; }
-<SkipToEOL>.		;
-
-[ \t]			;
-\n			lineno++;
-.			{ SAVE(Normal); RETURN(syError); }
+":"	{ return syColon; }
+";"	{ return sySemi; }
+","	{ return syComma; }
+"+"	{ return syPlus; }
+"-"	{ return syMinus; }
+"*"	{ return syStar; }
+"/"	{ return syDiv; }
+"("	{ return syLParen; }
+")"	{ return syRParen; }
+"="	{ return syEqual; }
+"^"	{ return syCaret; }
+"~"	{ return syTilde; }
+"<"	{ return syLAngle; }
+">"	{ return syRAngle; }
+"["	{ return syLBrack; }
+"]"	{ return syRBrack; }
+"|"	{ return syBar; }
+.	{ return syError; }
 
 %%
 
-extern void
-LookNormal()
+static const struct {
+	const char *name;
+	int token;
+} keywords[] = {
+	{ "routine",		syRoutine },
+	{ "simpleroutine",	sySimpleRoutine },
+	{ "skip",		sySkip },
+	{ "subsystem",		sySubsystem },
+	{ "kerneluser",		syKernelUser },
+	{ "kernelserver",	syKernelServer },
+	{ "msgoption",		syMsgOption },
+	{ "usespecialreplyport", syUseSpecialReplyPort },
+	{ "consumeonsenderror",	syConsumeOnSendError },
+	{ "msgseqno",		syMsgSeqno },
+	{ "waittime",		syWaitTime },
+	{ "sendtime",		sySendTime },
+	{ "nowaittime",		syNoWaitTime },
+	{ "nosendtime",		syNoSendTime },
+	{ "error",		syErrorProc },
+	{ "serverprefix",	syServerPrefix },
+	{ "userprefix",		syUserPrefix },
+	{ "serverdemux",	syServerDemux },
+	{ "rcsid",		syRCSId },
+	{ "import",		syImport },
+	{ "uimport",		syUImport },
+	{ "simport",		sySImport },
+	{ "iimport",		syIImport },
+	{ "dimport",		syDImport },
+	{ "in",			syIn },
+	{ "out",		syOut },
+	{ "inout",		syInOut },
+	{ "userimpl",		syUserImpl },
+	{ "serverimpl",		syServerImpl },
+	{ "requestport",	syRequestPort },
+	{ "replyport",		syReplyPort },
+	{ "sreplyport",		sySReplyPort },
+	{ "ureplyport",		syUReplyPort },
+	{ "type",		syType },
+	{ "array",		syArray },
+	{ "struct",		syStruct },
+	{ "of",			syOf },
+	{ "intran",		syInTran },
+	{ "outtran",		syOutTran },
+	{ "destructor",		syDestructor },
+	{ "ctype",		syCType },
+	{ "cusertype",		syCUserType },
+	{ "usertypelimit",	syUserTypeLimit },
+	{ "onstacklimit",	syOnStackLimit },
+	{ "cservertype",	syCServerType },
+	{ "pointerto",		syPointerTo },
+	{ "pointertoifnot",	syPointerToIfNot },
+	{ "valueof",		syValueOf },
+	{ "c_string",		syCString },
+	{ "sectoken",		sySecToken },
+	{ "usersectoken",	syUserSecToken },
+	{ "serversectoken",	syServerSecToken },
+	{ "audittoken",		syAuditToken },
+	{ "useraudittoken",	syUserAuditToken },
+	{ "serveraudittoken",	syServerAuditToken },
+	{ "servercontexttoken",	syServerContextToken },
+};
+
+static const struct {
+	const char *name;
+	ipc_flags_t flag;
+} ipc_flags[] = {
+	{ "physicalcopy",	flPhysicalCopy },
+	{ "overwrite",		flOverwrite },
+	{ "dealloc",		flDealloc },
+	{ "notdealloc",		flNotDealloc },
+	{ "samecount",		flSameCount },
+	{ "countinout",		flCountInOut },
+	{ "retcode",		flRetCode },
+	{ "auto",		flAuto },
+	{ "const",		flConst },
+};
+
+/*
+ * The message types a type may be declared as: the value sent, the value
+ * received (a port right sent with COPY_SEND or MAKE_SEND arrives as a
+ * send right, and so on), and the size in bits of one element. A
+ * PORT_RECEIVE, PORT_SEND or PORT_SEND_ONCE type is sent with whichever
+ * disposition the caller gives, so it is polymorphic when sent. type.c
+ * prints the values as numbers; polymorphic is printed as its
+ * definition.
+ */
+#define T(n)	MACH_MSG_TYPE_##n
+static const struct {
+	const char *name;
+	u_int innumber;
+	u_int outnumber;
+	u_int size;
+} symtypes[] = {
+	{ "MACH_MSG_TYPE_UNSTRUCTURED",	T(UNSTRUCTURED),	T(UNSTRUCTURED),	0 },
+	{ "MACH_MSG_TYPE_BIT",		T(BIT),			T(BIT),			1 },
+	{ "MACH_MSG_TYPE_BOOLEAN",	T(BOOLEAN),		T(BOOLEAN),		32 },
+	{ "MACH_MSG_TYPE_INTEGER_8",	T(INTEGER_8),		T(INTEGER_8),		8 },
+	{ "MACH_MSG_TYPE_INTEGER_16",	T(INTEGER_16),		T(INTEGER_16),		16 },
+	{ "MACH_MSG_TYPE_INTEGER_32",	T(INTEGER_32),		T(INTEGER_32),		32 },
+	{ "MACH_MSG_TYPE_INTEGER_64",	T(INTEGER_64),		T(INTEGER_64),		64 },
+	{ "MACH_MSG_TYPE_CHAR",		T(CHAR),		T(CHAR),		8 },
+	{ "MACH_MSG_TYPE_BYTE",		T(BYTE),		T(BYTE),		8 },
+	{ "MACH_MSG_TYPE_REAL_32",	T(REAL_32),		T(REAL_32),		32 },
+	{ "MACH_MSG_TYPE_REAL_64",	T(REAL_64),		T(REAL_64),		64 },
+	{ "MACH_MSG_TYPE_MOVE_RECEIVE",	T(MOVE_RECEIVE),	T(PORT_RECEIVE),	32 },
+	{ "MACH_MSG_TYPE_MOVE_SEND",	T(MOVE_SEND),		T(PORT_SEND),		32 },
+	{ "MACH_MSG_TYPE_MOVE_SEND_ONCE", T(MOVE_SEND_ONCE),	T(PORT_SEND_ONCE),	32 },
+	{ "MACH_MSG_TYPE_COPY_SEND",	T(COPY_SEND),		T(PORT_SEND),		32 },
+	{ "MACH_MSG_TYPE_MAKE_SEND",	T(MAKE_SEND),		T(PORT_SEND),		32 },
+	{ "MACH_MSG_TYPE_MAKE_SEND_ONCE", T(MAKE_SEND_ONCE),	T(PORT_SEND_ONCE),	32 },
+	{ "MACH_MSG_TYPE_PORT_NAME",	T(PORT_NAME),		T(PORT_NAME),		32 },
+	{ "MACH_MSG_TYPE_PORT_RECEIVE",	T(POLYMORPHIC),		T(PORT_RECEIVE),	32 },
+	{ "MACH_MSG_TYPE_PORT_SEND",	T(POLYMORPHIC),		T(PORT_SEND),		32 },
+	{ "MACH_MSG_TYPE_PORT_SEND_ONCE", T(POLYMORPHIC),	T(PORT_SEND_ONCE),	32 },
+	{ "MACH_MSG_TYPE_POLYMORPHIC",	T(POLYMORPHIC),		T(POLYMORPHIC),		32 },
+};
+#undef T
+
+#define STRINGIFY(x)	#x
+#define EXPANDED(x)	STRINGIFY(x)
+
+static string_t
+name_string(u_int number)
 {
-  SAVE(Normal);
+	if (number == MACH_MSG_TYPE_POLYMORPHIC)
+		return strmake(EXPANDED(MACH_MSG_TYPE_POLYMORPHIC));
+	return strNULL;
 }
 
-extern void
-LookString()
+static int
+keyword(const char *word)
 {
-  SAVE(String);
+	size_t i;
+
+	for (i = 0; i < sizeof(keywords) / sizeof(keywords[0]); i++)
+		if (strcasecmp(word, keywords[i].name) == 0)
+			return keywords[i].token;
+	for (i = 0; i < sizeof(ipc_flags) / sizeof(ipc_flags[0]); i++)
+		if (strcasecmp(word, ipc_flags[i].name) == 0) {
+			yylval.flag = ipc_flags[i].flag;
+			return syIPCFlag;
+		}
+	/* The MACH_MSG_TYPE_ names are matched as written, polymorphic is not. */
+	if (strcasecmp(word, "polymorphic") == 0)
+		word = "MACH_MSG_TYPE_POLYMORPHIC";
+	for (i = 0; i < sizeof(symtypes) / sizeof(symtypes[0]); i++)
+		if (strcmp(word, symtypes[i].name) == 0) {
+			yylval.symtype.innumber = symtypes[i].innumber;
+			yylval.symtype.instr = name_string(symtypes[i].innumber);
+			yylval.symtype.outnumber = symtypes[i].outnumber;
+			yylval.symtype.outstr = name_string(symtypes[i].outnumber);
+			yylval.symtype.size = symtypes[i].size;
+			return sySymbolicType;
+		}
+	yylval.identifier = strmake(yytext);
+	return syIdentifier;
 }
 
-extern void
-LookQString()
-{
-    SAVE(QString);
-}
-
-extern void
-LookFileName()
-{
-  SAVE(FileName);
-}
-
+/*
+ * "# 12 "file.defs" 2": the next line is line 12 of file.defs. #pragma is
+ * skipped; any other directive is an error.
+ */
 static void
-doSharp(char *body)
+cpp_line(const char *text)
 {
-  char *startName, *endName;
+	const char *p = text, *q;
+	char *end;
+	long n;
 
-  lineno = atoi(body);
-  startName = strchr(body, '"');
-  if (startName != NULL) {
-    endName = strrchr(body, '"');
-    *endName = '\0';
-    strfree(yyinname);
-    yyinname = strmake(startName+1);
-  }
+	while (*p == ' ' || *p == '\t' || *p == '\f' || *p == '\r' ||
+	    *p == '\v')
+		p++;
+	p++;			/* the '#' */
+	while (*p == ' ' || *p == '\t')
+		p++;
+	n = strtol(p, &end, 10);
+	if (end == p) {
+		if (strncmp(p, "pragma", 6) != 0)
+			error("illegal # directive");
+		lineno++;
+		return;
+	}
+	lineno = (int)n + 1;
+	for (p = end; *p == ' ' || *p == '\t'; p++)
+		;
+	if (*p == '"' && (q = strchr(p + 1, '"')) != NULL) {
+		size_t len = (size_t)(q - p - 1);
+		char *name = malloc(len + 1);
+
+		if (name != NULL) {
+			memcpy(name, p + 1, len);
+			name[len] = '\0';
+			yyinname = strmake(name);
+			free(name);
+		}
+	}
 }
 
-int
-yywrap()
+void
+LookNormal(void)
 {
-  return 1;
+	BEGIN(INITIAL);
+}
+
+void
+LookString(void)
+{
+	BEGIN(String);
+}
+
+void
+LookFileName(void)
+{
+	BEGIN(FileName);
+}
+
+void
+LookQString(void)
+{
+	BEGIN(QString);
 }
