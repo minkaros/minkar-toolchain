@@ -3,7 +3,6 @@ Imported from GitHub: PureDarwin/PureDarwin.git
 - dtrace_ctf: its include/ (SPDX:APSL-1.1,SPDX:CDDL-1.0,SPDX:LGPL-2.0); since
   2026-10-29 the CTF tools build from BSD/usr.sbin/dtrace/dist (Apple's
   dtrace-338.100.1) with host/ (SPDX:BSD-2-Clause, Minkar)
-- mig (SPDX:APSL-2.0)
 - cmake
 - unifdef (SPDX:BSD-2-Clause)
 - xar (SPDX:BSD-3-Clause)
@@ -36,3 +35,10 @@ swift-tools-protocols, swift-tools-support-core) or their own releases
 Written for Minkar:
 - iig (SPDX:BSD-2-Clause): from xnu-12377.121.6's published sources, in a
   clean room (iig/DESIGN.md); it replaces ravynOS's iig
+
+Imported from GitHub: apple-oss-distributions/bootstrap_cmds.git
+- mig (SPDX:APSL-2.0): bootstrap_cmds-138's migcom.tproj, Darwin 25
+  (commit c71d2d72f489; it knows
+  -mach_msg2, which Darwin 25's xnu asks for), but handler.c, which is not
+  built; on Linux, type.h defines u_int and __private_extern__, and mig.sh
+  looks for a host_migcom first

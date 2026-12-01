@@ -23,7 +23,7 @@ In this repository
 - cctools and ld64 (PureDarwin's cctools, ld64-609) - Apple Public Source
   License 2.0, per file; cctools' as - GPL-2.0 (cctools/as/COPYING); a few
   headers in cctools/include/foreign under the APSL 1.1 (see below)
-- mig (PureDarwin's) - Apple Public Source License 2.0
+- mig (bootstrap_cmds-138, Darwin 25's) - Apple Public Source License 2.0
 - xar (PureDarwin's) - BSD-3-Clause (the header of each file)
 - unifdef 2.5.6 - BSD-2-Clause (unifdef/unifdef.c)
 - GNU make 4.4.1 - GPL-3.0-or-later (gmake/COPYING)
