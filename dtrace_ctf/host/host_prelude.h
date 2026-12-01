@@ -27,3 +27,10 @@ void	minkar_bsd_qsort_r(void *, size_t, size_t, void *,
 #endif
 #define qsort_r	minkar_bsd_qsort_r
 #endif
+
+/* dtrace-413 marks its printf-like functions with BSD's __printflike,
+ * which glibc's <sys/cdefs.h> lacks. */
+#ifndef __printflike
+#define __printflike(fmtarg, firstvararg) \
+	__attribute__((__format__(__printf__, fmtarg, firstvararg)))
+#endif

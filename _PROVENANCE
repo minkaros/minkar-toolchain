@@ -1,8 +1,21 @@
 Imported from GitHub: PureDarwin/PureDarwin.git
 - cctools (SPDX:APSL-2.0)
-- dtrace_ctf: its include/ (SPDX:APSL-1.1,SPDX:CDDL-1.0,SPDX:LGPL-2.0); since
-  2026-10-29 the CTF tools build from BSD/usr.sbin/dtrace/dist (Apple's
-  dtrace-338.100.1) with host/ (SPDX:BSD-2-Clause, Minkar)
+- dtrace_ctf: its include/ (SPDX:CDDL-1.0,SPDX:LGPL-2.0);
+  host/ (SPDX:BSD-2-Clause, Minkar); dist/: Apple's dtrace-413
+  (github.com/apple-oss-distributions/dtrace, commit 4e57fe5c4dcf), its
+  lib/libelf, lib/libdwarf, lib/libctf, tools/ctfconvert,
+  compat/opensolaris, include and APPLE_LICENSE, with Minkar's changes
+  marked "Minkar" (lib/libelf/begin.c, tools/ctfconvert/traverse.c and
+  ctf.c, from Minkar's dtrace-338 copy; ctf.c also zeroes the records it
+  writes, so the output is reproducible) (SPDX:APSL-2.0,SPDX:CDDL-1.0,
+  SPDX:LGPL-2.0, per file). dtrace-413's eight files under the APSL 1.1
+  are not imported; Minkar wrote its own in their place, in a clean room,
+  from how the other files use them, without reading them
+  (SPDX:BSD-2-Clause): tools/ctfconvert/array.c, array.h, atom.cpp,
+  atom.h, lib/libelf/msg.h, clscook_ELF64.c (clscook.c's 64-bit pass,
+  as clscook.c asks) and compat/opensolaris/darwin_shim.h (darwin_shim.c
+  is left out: nothing the tools build calls it). Until 2026-12-01 the
+  tools built from Minkar's BSD/usr.sbin/dtrace/dist (dtrace-338.100.1)
 - cmake
 - unifdef (SPDX:BSD-2-Clause)
 - xar (SPDX:BSD-3-Clause)

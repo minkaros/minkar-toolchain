@@ -3,9 +3,12 @@
 # Part of Minkar.
 #
 # ctfconvert, ctfmerge and ctfdump for the build machine (xnu's build makes
-# the kernel's CTF with them, for dtrace), from the same sources as
-# /usr/sbin/dtrace: Apple's dtrace-338.100.1 in BSD/usr.sbin/dtrace/dist
-# (its libelf, libdwarf, libctf and tools/ctfconvert).
+# the kernel's CTF with them, for dtrace), from dist/: the parts of Apple's
+# dtrace-413 they are built from (its libelf, libdwarf, libctf,
+# tools/ctfconvert, compat/opensolaris and include), with Minkar's changes
+# marked in them, and Minkar's own files in place of its eight under the
+# APSL 1.1 (_PROVENANCE). dtrace-413 writes CTF version 4, whose 32-bit
+# type ids hold Darwin 25's kernel (more types than version 3's 16 bits).
 #
 # They are Darwin programs: they build with __APPLE__ (their Mach-O code
 # paths) and host/ gives what Darwin's headers and libSystem would
@@ -16,11 +19,7 @@
 # LLVMSupport functions DenseMap calls). include/ holds the generated
 # llvm/Config headers (and headers cctools uses).
 #
-# The CI caches the toolchain by Developer/Default.xctoolchain's tree,
-# which does not hold dist/: after changing dist's libelf, libdwarf,
-# libctf or tools/ctfconvert, bump the workflow's CACHE_VERSION.
-
-DT =		${ROOT_SOURCE_DIR}/BSD/usr.sbin/dtrace/dist
+DT =		${.CURDIR}/dist
 HOST =		${.CURDIR}/host
 CTF_INC =	-I${HOST} -I${DT}/compat/opensolaris/sys \
 		-I${DT}/compat/opensolaris -I${DT}/lib/libelf -I${DT}/lib/libdwarf \

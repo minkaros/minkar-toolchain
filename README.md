@@ -28,8 +28,7 @@ tools' versions (`tools/manifest.sh check`), and unpacks them; it builds nothing
 ## Building it
 
 The toolchain is built from a Minkar checkout, which some of its parts take sources
-from (ld64 compiles xnu's digests; the CTF tools build from Minkar's dtrace; mig and
-ld64 read xnu's headers), with this checkout as `TOOLCHAIN_SOURCE`:
+from (ld64 compiles xnu's digests; mig and ld64 read xnu's headers), with this checkout as `TOOLCHAIN_SOURCE`:
 
 ```sh
 cd minkar

@@ -27,9 +27,11 @@ In this repository
 - xar (PureDarwin's) - BSD-3-Clause (the header of each file)
 - unifdef 2.5.6 - BSD-2-Clause (unifdef/unifdef.c)
 - GNU make 4.4.1 - GPL-3.0-or-later (gmake/COPYING)
-- the CTF tools' headers (dtrace_ctf/include) - Apple Public Source
-  License 2.0, the CDDL 1.0 and the LGPL 2.0, per file; the tools build
-  from Minkar's BSD/usr.sbin/dtrace/dist (dtrace-338.100.1)
+- the CTF tools (dtrace_ctf: dist/, the parts of Apple's dtrace-413 they
+  build from, and include/) - Apple Public Source License 2.0, the CDDL
+  1.0 and the LGPL 2.0, per file (dtrace_ctf/dist/APPLE_LICENSE); the
+  files of dtrace-413 under the APSL 1.1 are replaced by Minkar's own
+  (BSD-2-Clause): see _PROVENANCE
 - rpcgen - the Sun RPC license (the header of each file)
 - xcbuild (darlinghq's, main) - BSD-2-Clause and BSD-3-Clause
   (xcbuild/LICENSE)
@@ -60,7 +62,6 @@ Fetched at build time
   swift-toolchain-sqlite is in the public domain (swift-build/MANIFEST*)
 
 Files under the Apple Public Source License 1.1
-Four headers keep the APSL 1.1 they came with: dtrace_ctf/include/
-darwin_shim.h, include/i386/_limits.h, include/arm/_limits.h and
-cctools/include/foreign/ppc/_limits.h. They are build-host headers;
-none of them is in Minkar's image.
+Three headers keep the APSL 1.1 they came with: include/i386/_limits.h,
+include/arm/_limits.h and cctools/include/foreign/ppc/_limits.h. They
+are build-host headers; none of them is in Minkar's image.
