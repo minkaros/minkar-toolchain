@@ -24,7 +24,7 @@ mig | mig | bootstrap_cmds-138 | f9ee6f51faca4429ac42409f83d9ab63f6504cd3 | -
 xar | xar | PureDarwin xar | 778e860acbf15e96b615735caf87c99bf6a3ed5a | -
 gmake | gmake | GNU make 4.4.1 | 2d1f9546a24250b10dc3f8956f5d2023b7d18360 | gmake --version: GNU Make 4.4.1
 unifdef | unifdef | unifdef 2.5.6 | 16a54abbef230dcbbf102b72afbb2c2d6d6861e2 | unifdef -V: Version: unifdef-2.5.6
-dtrace_ctf | dtrace_ctf | Apple dtrace-338.100.1 CTF tools (BSD/usr.sbin/dtrace/dist) | c922e8bdd5ad53456987ba73c0785e3e82b94d67 | -
+dtrace_ctf | dtrace_ctf | Apple dtrace-413 CTF tools (dtrace_ctf/dist) | 0ae6727265c0c8c39d0c687e6e10256e2913b873 | -
 rpcgen | rpcgen | Minkar | 6fb404d1adf353540cacbab517924ef2a72a28da | -
 xcbuild | xcbuild | darlinghq xcbuild (main) | 6b8acd6ca15808f196bfc4fde641bf97949b8d1c | -
 swift-build | swift-build | swift-6.4.2-RELEASE (swiftlang/swift-build, fetched by MANIFEST) | f66011633055a3f3be21134c2592556a4ede0791 | -
