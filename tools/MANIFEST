@@ -29,6 +29,6 @@ rpcgen | rpcgen | Minkar | 6fb404d1adf353540cacbab517924ef2a72a28da | -
 xcbuild | xcbuild | darlinghq xcbuild (main) | 6b8acd6ca15808f196bfc4fde641bf97949b8d1c | -
 swift-build | swift-build | swift-6.4.2-RELEASE (swiftlang/swift-build, fetched by MANIFEST) | f66011633055a3f3be21134c2592556a4ede0791 | -
 lzvndecode | lzvndecode | Minkar | 8f6f6c0248a3f1f127fafb47fa1fa6540c91e4df | -
-iig | iig | Minkar | e465e01363a6df55babb7a72afa9d3e51bc1bd5c | -
+iig | iig | Minkar | 3bf51a6d15e8ecfd0e74459da03eed7dca49acfb | -
 ibtool | ibtool | Minkar | e73ec0b31c09e64404c39c27c284ad95a6f51397 | -
 include | include | Apple's open-source headers | 7337bacc74dd1bf7812453c6e016069dde21dd6c | -
