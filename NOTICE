@@ -36,10 +36,12 @@ In this repository
 - the reference platform's open-source headers (include) - Apple Public
   Source License 2.0, per file
 - lzvndecode - BSD-3-Clause (lzvn_decode.c) and MIT (decomp.c)
-- iig, ToolchainInfo.plist and most Makefiles (the top one, llvm's,
+- ToolchainInfo.plist and most Makefiles (the top one, llvm's,
   cctools', xcbuild's, iig's...) - from ravynOS, BSD-2-Clause
   (LICENSE-ravynOS); they carry no header of their own, so that file is
   their notice
+- iig (written for Minkar, clean room: iig/DESIGN.md; its Makefile is
+  ravynOS's) - BSD-2-Clause (the header of each file)
 - ibtool, swift's and swift-build's Makefiles, the tools/ scripts and
   what else Minkar wrote - BSD-2-Clause (LICENSE-minkar)
 

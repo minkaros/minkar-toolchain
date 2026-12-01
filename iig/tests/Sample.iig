@@ -1,0 +1,64 @@
+/*
+ * SPDX-License-Identifier: BSD-2-Clause
+ * Copyright (c) 2026 The Minkar contributors
+ * Part of Minkar.
+ */
+#ifndef SAMPLE_H
+#define SAMPLE_H
+
+#include "Base.iig"
+
+typedef char SampleName[32];
+typedef unsigned int SampleArray[4];
+
+#if __IIG
+/*!
+@iig implementation
+#define SAMPLE_IMPLEMENTATION 1
+@iig end
+*/
+#endif
+
+class KERNEL Sample : public OSObject
+{
+public:
+	virtual bool
+	init() override;
+
+	static kern_return_t
+	Create(const SampleName name, Sample ** result) LOCAL;
+
+	virtual kern_return_t
+	Copy(const uint32_t values[4], uint32_t valuesCount, OSString ** text);
+
+#if NEVER_DEFINED
+	virtual kern_return_t
+	Absent();
+#else
+	virtual kern_return_t
+	Take(OSString * text, uint64_t * length);
+#endif
+
+	virtual kern_return_t
+	Fill(SampleArray out, uint32_t * outCount);
+
+	virtual bool
+	Ask(const uint64_t * question);
+
+	virtual void
+	Done(OSAction * action TARGET, uint32_t status) = 0;
+
+	virtual void
+	Done2(OSAction * action TARGET, uint32_t status) KERNEL TYPE(Sample::Done);
+
+	virtual void
+	Later(uint32_t what) QUEUENAME(Queue);
+};
+
+class EXTENDS (Sample) SamplePrivate
+{
+	virtual kern_return_t
+	Port(mach_port_t port PORTMAKESEND);
+};
+
+#endif

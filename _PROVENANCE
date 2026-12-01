@@ -32,3 +32,7 @@ swift-tools-protocols, swift-tools-support-core) or their own releases
 (swift-system 1.8.1, swift-argument-parser 1.8.2, swift-toolchain-sqlite
 1.0.13); our patches in swift-build/patches
 - swift-build (SPDX:Apache-2.0 WITH Swift-exception)
+
+Written for Minkar:
+- iig (SPDX:BSD-2-Clause): from xnu-12377.121.6's published sources, in a
+  clean room (iig/DESIGN.md); it replaces ravynOS's iig

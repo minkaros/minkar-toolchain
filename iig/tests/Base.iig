@@ -1,0 +1,27 @@
+/*
+ * SPDX-License-Identifier: BSD-2-Clause
+ * Copyright (c) 2026 The Minkar contributors
+ * Part of Minkar.
+ */
+#ifndef BASE_H
+#define BASE_H
+
+class IIG_SERIALIZABLE OSString;
+class OSAction;
+
+#if __IIG
+class OSMetaClassBase
+{
+	virtual void
+	free() LOCALONLY;
+};
+#endif
+
+class OSObject : public OSMetaClassBase
+{
+public:
+	virtual bool
+	init() LOCALONLY;
+};
+
+#endif
