@@ -19,8 +19,8 @@
 # commit's date), so __DATE__ and __TIME__ in the tools do not change
 # their bytes.
 llvm | llvm | swift-6.4.2-RELEASE (LLVM 21.1.6), tapi-1600.0.11.8 (libtapi, on LLVM 21) | 69b43e86ccad699c4c51c5a02af92ba24982cb2f | clang --version: Apple clang version 21.1.6
-cctools | cctools | PureDarwin cctools, ld64-609 | 155bb1cc921eba058e1225e3ffc73aa1fcc04c25 | ld64 -v: PROJECT:pdcctools
-mig | mig | bootstrap_cmds-138 | f9ee6f51faca4429ac42409f83d9ab63f6504cd3 | -
+cctools | cctools | PureDarwin cctools, ld64-609 | ceeb4816e6715e3b5158778a4c71dbbd89c36852 | ld64 -v: PROJECT:pdcctools
+mig | mig | bootstrap_cmds-138 | 06b6b8857e1f11fefdbff9b441819e3e6cd5e257 | -
 xar | xar | PureDarwin xar | 778e860acbf15e96b615735caf87c99bf6a3ed5a | -
 gmake | gmake | GNU make 4.4.1 | 2d1f9546a24250b10dc3f8956f5d2023b7d18360 | gmake --version: GNU Make 4.4.1
 unifdef | unifdef | unifdef 2.5.6 | 16a54abbef230dcbbf102b72afbb2c2d6d6861e2 | unifdef -V: Version: unifdef-2.5.6
@@ -31,4 +31,4 @@ swift-build | swift-build | swift-6.4.2-RELEASE (swiftlang/swift-build, fetched 
 lzvndecode | lzvndecode | Minkar | 8f6f6c0248a3f1f127fafb47fa1fa6540c91e4df | -
 iig | iig | Minkar | 3bf51a6d15e8ecfd0e74459da03eed7dca49acfb | -
 ibtool | ibtool | Minkar | e73ec0b31c09e64404c39c27c284ad95a6f51397 | -
-include | include | Apple's open-source headers | 7337bacc74dd1bf7812453c6e016069dde21dd6c | -
+include | include | Apple's open-source headers | 6162d90f1794afd3f79bf0151ec73bb75f95adb3 | -
