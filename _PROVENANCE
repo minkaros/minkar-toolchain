@@ -53,6 +53,6 @@ Imported from GitHub: apple-oss-distributions/bootstrap_cmds.git
 - mig (SPDX:APSL-2.0): bootstrap_cmds-138's migcom.tproj, Darwin 25
   (commit c71d2d72f489; it knows
   -mach_msg2, which Darwin 25's xnu asks for), but handler.c, which is not
-  built; on Linux, type.h defines u_int and __private_extern__, and mig.sh
-  looks for a host_migcom first. lexxer.l is Minkar's own (SPDX:BSD-2-Clause),
-  written in a clean room; mig.sh is under the APSL 1.0
+  built; on Linux, type.h defines u_int and __private_extern__. lexxer.l and
+  mig.sh (which looks for a host_migcom first) are Minkar's own
+  (SPDX:BSD-2-Clause), written in a clean room

@@ -1,240 +1,112 @@
 #!/bin/bash
 #
-# Copyright (c) 1999-2008 Apple Inc. All rights reserved.
+# SPDX-License-Identifier: BSD-2-Clause
+# Copyright (c) 2026 The Minkar contributors
+# Part of Minkar.
 #
-# @APPLE_LICENSE_HEADER_START@
+# mig [option ...] file ...: the Mach Interface Generator. Each file goes
+# through the C preprocessor and what comes out to migcom, which writes the
+# stubs (mig.1, migcom.1).
 #
-# "Portions Copyright (c) 1999, 2008 Apple Inc.  All Rights
-# Reserved.  This file contains Original Code and/or Modifications of
-# Original Code as defined in and that are subject to the Apple Public
-# Source License Version 1.0 (the 'License').  You may not use this file
-# except in compliance with the License.  Please obtain a copy of the
-# License at http://www.apple.com/publicsource and read it before using
-# this file.
+# Written for Minkar in a clean room, from mig.1, migcom.1, migcom's own
+# option parser (mig.c), the way the trees' makefiles call it, and the
+# commands the script it replaces ran, measured with a compiler and a
+# migcom that only log their arguments and input.
 #
-# The Original Code and all software distributed under the License are
-# distributed on an 'AS IS' basis, WITHOUT WARRANTY OF ANY KIND, EITHER
-# EXPRESS OR IMPLIED, AND APPLE HEREBY DISCLAIMS ALL SUCH WARRANTIES,
-# INCLUDING WITHOUT LIMITATION, ANY WARRANTIES OF MERCHANTABILITY,
-# FITNESS FOR A PARTICULAR PURPOSE OR NON-INFRINGEMENT.  Please see the
-# License for the specific language governing rights and limitations
-# under the License."
-#
-# @APPLE_LICENSE_HEADER_END@
-#
-# Mach Operating System
-# Copyright (c) 1991,1990 Carnegie Mellon University
-# All Rights Reserved.
-#
-# Permission to use, copy, modify and distribute this software and its
-# documentation is hereby granted, provided that both the copyright
-# notice and this permission notice appear in all copies of the
-# software, derivative works or modified versions, and any portions
-# thereof, and that both notices appear in supporting documentation.
-#
-# CARNEGIE MELLON ALLOWS FREE USE OF THIS SOFTWARE IN ITS "AS IS"
-# CONDITION.  CARNEGIE MELLON DISCLAIMS ANY LIABILITY OF ANY KIND FOR
-# ANY DAMAGES WHATSOEVER RESULTING FROM THE USE OF THIS SOFTWARE.
-#
-# Carnegie Mellon requests users of this software to return to
-#
-#  Software Distribution Coordinator  or  Software.Distribution@CS.CMU.EDU
-#  School of Computer Science
-#  Carnegie Mellon University
-#  Pittsburgh PA 15213-3890
-#
-# any improvements or extensions that they make and grant Carnegie Mellon
-# the rights to redistribute these changes.
-#
+# MIGCC, MIGCOM: the C compiler and the migcom to use, unless -cc or
+# -migcom name others. By default they are this script's neighbors: cc in
+# its directory, and a host_migcom there, or migcom in ../libexec.
+# SDKROOT: the SDK, unless -isysroot names another.
 
-realpath()
-{
-	local FILE="$1"
-	local PARENT=$(dirname "$FILE")
-	local BASE=$(basename "$FILE")
-	pushd "$PARENT" >/dev/null 2>&1 || return 0
-	local DIR=$(pwd -P)
-	popd >/dev/null
-	if [ "$DIR" == "/" ]; then
-		echo "/$BASE"
-	else
-		echo "$DIR/$BASE"
-	fi
-	return 1
+here=$(cd "$(dirname "$0")" && pwd)
+
+cc=${MIGCC:-}
+migcom=${MIGCOM:-}
+arch=x86_64
+target=()
+sysroot=${SDKROOT:-}	# may be the name of an SDK
+cppflags=()
+migflags=()
+
+# takes_value OPTION: whether the next argument is the option's value.
+takes_value() {
+	case $1 in
+	-i|-user|-server|-header|-sheader|-iheader|-dheader) ;;
+	-maxonstack|-max_descrs|-max_reply_descrs) ;;
+	-arch|-target|-isysroot|-cc|-cpp|-migcom) ;;
+	*) return 1 ;;
+	esac
 }
 
-scriptPath=$(realpath "$0")
-scriptRoot=$(dirname "$scriptPath")
-# ravynOS build hack - check for a host_migcom executable in the same dir
-if [ -e "${scriptRoot}/migcom" ]; then
-	migcomPath=$(realpath "${scriptRoot}/host_migcom")
-else
-	migcomPath=$(realpath "${scriptRoot}/../libexec/migcom")
-fi
-
-if [ -n "${SDKROOT}" ]; then
-	sdkRoot="${SDKROOT}";
-fi
-
-if [ -z "${MIGCC}" ]; then
-  xcrunPath="/usr/bin/xcrun"
-  if [ -x "${xcrunPath}" ]; then
-    MIGCC=`"${xcrunPath}" -sdk "$sdkRoot" -find cc`
-  else
-    MIGCC=$(realpath "${scriptRoot}/cc")
-  fi
-fi
-
-C=${MIGCC}
-M=${MIGCOM-${migcomPath}}
-
-if [ $# -eq 1 ] && [ "$1" = "-version" ] ; then
-	"$M" "$@"
-	exit $?
-fi
-
-cppflags="-D__MACH30__"
-
-files=
-arch=`/usr/bin/arch`
-
-WORKTMP=`/usr/bin/mktemp -d "${TMPDIR:-/tmp}/mig.XXXXXX"`
-if [ $? -ne 0 ]; then
-      echo "Failure creating temporary work directory: ${WORKTMP}"
-      echo "Exiting..."
-      exit 1
-fi
-
-# parse out the arguments until we hit plain file name(s)
-
-until [ $# -eq 0 ]
-do
-    case "$1" in
-	-[dtqkKQvVtTrRsSlLxXnN] ) migflags=( "${migflags[@]}" "$1" ); shift;;
-	-i	) sawI=1; migflags=( "${migflags[@]}" "$1" "$2" ); shift; shift;;
-	-user   )  user="$2"; if [ ! "${sawI-}" ]; then migflags=( "${migflags[@]}" "$1" "$2" ); fi; shift; shift;;
-	-server )  server="$2";  migflags=( "${migflags[@]}" "$1" "$2" ); shift; shift;;
-	-header )  header="$2";  migflags=( "${migflags[@]}" "$1" "$2"); shift; shift;;
-	-sheader ) sheader="$2"; migflags=( "${migflags[@]}" "$1" "$2"); shift; shift;;
-	-iheader ) iheader="$2"; migflags=( "${migflags[@]}" "$1" "$2"); shift; shift;;
-	-dheader ) dheader="$2"; migflags=( "${migflags[@]}" "$1" "$2"); shift; shift;;
-	-arch ) arch="$2"; shift; shift;;
-	-target ) target=( "$1" "$2"); shift; shift;;
-	-maxonstack ) migflags=( "${migflags[@]}" "$1" "$2"); shift; shift;;
-	-split ) migflags=( "${migflags[@]}" "$1" ); shift;;
-	-novouchers ) migflags=( "${migflags[@]}" "$1" ); shift;;
-	-mach_msg2 ) migflags=( "${migflags[@]}" "$1" ); shift;;
-	-max_descrs) migflags=( "${migflags[@]}" "$1" "$2"); shift; shift;;
-	-max_reply_descrs) migflags=( "${migflags[@]}" "$1" "$2"); shift; shift;;
-	-MD ) sawMD=1; cppflags=( "${cppflags[@]}" "$1"); shift;;
-	-cpp) shift; shift;;
-	-cc) C="$2"; shift; shift;;
-	-migcom) M="$2"; shift; shift;;
-	-isysroot) sdkRoot=$(realpath "$2"); shift; shift;;
-	-* ) cppflags=( "${cppflags[@]}" "$1"); shift;;
-	* ) break;;
-    esac
+while [ $# -gt 0 ]; do
+	opt=$1
+	value=
+	case $opt in
+	-*) shift ;;
+	*) break ;;
+	esac
+	if takes_value "$opt"; then
+		value=${1:-}
+		[ $# -eq 0 ] || shift
+	fi
+	case $opt in
+	-arch) arch=$value ;;
+	-target) target=(-target "$value") ;;
+	-isysroot)
+		# Absolute, whatever the compiler's directory.
+		dir=$(cd "$(dirname "$value")" 2> /dev/null && pwd) &&
+		    value=${dir%/}/$(basename "$value")
+		sysroot=$value ;;
+	-cc) cc=$value ;;
+	-migcom) migcom=$value ;;
+	-cpp) ;;			# ignored (mig.1)
+	# migcom's own options; anything else is the preprocessor's.
+	-[bBkKlLnNqQrRsStTvVxX]|-novouchers|-split|-mach_msg2)
+		migflags+=("$opt") ;;
+	*)	if takes_value "$opt"; then
+			migflags+=("$opt" "$value")
+		else
+			cppflags+=("$opt")
+		fi ;;
+	esac
 done
 
-# process the rest as files
-until [ $# -eq 0 ]
-do
-    case "$1" in
-	-[dtqkKQvVtTrRsSlLxXnN] ) echo "warning: option \"$1\" after filename(s) ignored"; shift; continue;;
-	-i	) echo "warning: option \"$1 $2\" after filename(s) ignored"; shift; shift; continue;;
-	-user   ) echo "warning: option \"$1 $2\" after filename(s) ignored"; shift; shift; continue;;
-	-server ) echo "warning: option \"$1 $2\" after filename(s) ignored"; shift; shift; continue;;
-	-header ) echo "warning: option \"$1 $2\" after filename(s) ignored"; shift; shift; continue;;
-	-sheader ) echo "warning: option \"$1 $2\" after filename(s) ignored"; shift; shift; continue;;
-	-iheader ) echo "warning: option \"$1 $2\" after filename(s) ignored"; shift; shift; continue;;
-	-dheader ) echo "warning: option \"$1 $2\" after filename(s) ignored"; shift; shift; continue;;
-	-arch ) echo "warning: option \"$1 $2\" after filename(s) ignored"; shift ; shift; continue;;
-	-target ) echo "warning: option \"$1 $2\" after filename(s) ignored"; shift ; shift; continue;;
-	-maxonstack ) echo "warning: option \"$1 $2\" after filename(s) ignored"; shift; shift; continue;;
-	-split ) echo "warning: option \"$1\" after filename(s) ignored"; shift; continue;;
-	-novouchers ) echo "warning: option \"$1\" after filename(s) ignored"; shift; continue;;
-	-mach_msg2 ) echo "warning: option \"$1\" after filename(s) ignored"; shift; continue;;
-	-max_descrs ) echo "warning: option \"$1 $2\" after filename(s) ignored"; shift; shift; continue;;
-	-max_reply_descrs ) echo "warning: option \"$1 $2\" after filename(s) ignored"; shift; shift; continue;;
-	-MD ) echo "warning: option \"$1\" after filename(s) ignored"; shift; continue;;
-	-cpp) echo "warning: option \"$1 $2\" after filename(s) ignored"; shift; shift; continue;;
-	-cc) echo "warning: option \"$1 $2\" after filename(s) ignored"; shift; shift; continue;;
-	-migcom) echo "warning: option \"$1 $2\" after filename(s) ignored"; shift; shift; continue;;
-	-isysroot) echo "warning: option \"$1 $2\" after filename(s) ignored"; shift; shift; continue;;
-	-* ) echo "warning: option \"$1\" after filename(s) ignored"; shift; continue;;
-        * ) file="$1"; shift;;
-    esac
-    base="$(basename "${file}" .defs)"
-    temp="${WORKTMP}/${base}.$$"
-    sourcedir="$(dirname "${file}")"
-    if [ -n "${sdkRoot}" ]
-    then
-      iSysRootParm=( "-isysroot" "${sdkRoot}" )
-    fi
-    if [ ! -r "${file}" ]
-    then
-      echo "error: cannot read file ${file}"
-      rm -rf ${WORKTMP}
-      exit 1
-    fi
-    rm -f "${temp}.c" "${temp}.d"
-    (echo '#line 1 '\"${file}\" ; cat "${file}" ) > "${temp}.c"
-    if [ -n "$MIG_TRACE_HEADERS" ]
-    then
-      env CC_PRINT_HEADERS_FORMAT=json CC_PRINT_HEADERS_FILTERING=only-direct-system CC_PRINT_HEADERS_FILE="$MIG_TRACE_HEADERS" \
-        "$C" -E -arch ${arch} "${target[@]}" "${cppflags[@]}" -I "${sourcedir}" "${iSysRootParm[@]}" "${temp}.c" | "$M" "${migflags[@]}"
-    else
-      env -u CC_PRINT_HEADERS_FORMAT \
-        "$C" -E -arch ${arch} "${target[@]}" "${cppflags[@]}" -I "${sourcedir}" "${iSysRootParm[@]}" "${temp}.c" | "$M" "${migflags[@]}"
-    fi
-    if [ $? -ne 0 ]
-    then
-      rm -rf "${temp}.c" "${temp}.d" "${WORKTMP}"
-      exit 1
-    fi
-    if [ "${sawMD}" -a -f "${temp}.d" ]
-    then
-	deps=
-	s=
-	rheader="${header-${base}.h}"
-	if [ "${rheader}" != /dev/null ]; then
-		deps="${deps}${s}${rheader}"; s=" "
-	fi
-	ruser="${user-${base}User.c}"
-	if [ "${ruser}" != /dev/null ]; then
-		deps="${deps}${s}${ruser}"; s=" "
-	fi
-	rserver="${server-${base}Server.c}"
-	if [ "${rserver}" != /dev/null ]; then
-		deps="${deps}${s}${rserver}"; s=" "
-	fi
-	rsheader="${sheader-/dev/null}"
-	if [ "${rsheader}" != /dev/null ]; then
-		deps="${deps}${s}${rsheader}"; s=" "
-	fi
-	riheader="${iheader-/dev/null}"
-	if [ "${riheader}" != /dev/null ]; then
-		deps="${deps}${s}${riheader}"; s=" "
-	fi
-	rdheader="${dheader-/dev/null}"
-	if [ "${rdheader}" != /dev/null ]; then
-		deps="${deps}${s}${rdheader}"; s=" "
-	fi
-	for target in "${deps}"
-	do
-		sed -e 's;^'"${temp}"'.o[ 	]*:;'"${target}"':;' \
-		    -e 's;: '"${temp}"'.c;: '"$file"';' \
-		< "${temp}.d" > "${target}.d"
-	done
-	rm -f "${temp}.d"
-    fi
-    if [ -n "$MIG_TRACE_HEADERS" ]
-    then
-    sed -e 's;"'"${temp}"'.c";"'"$file"'";' -i "" "$MIG_TRACE_HEADERS"
-    fi
-    rm -f "${temp}.c"
-done
+sdk=()
+[ -z "$sysroot" ] || sdk=(-isysroot "$sysroot")
+[ -n "$cc" ] || cc=$here/cc
+if [ -z "$migcom" ]; then
+	migcom=$here/../libexec/migcom
+	[ ! -x "$here/host_migcom" ] || migcom=$here/host_migcom
+fi
 
-/bin/rmdir "${WORKTMP}"
+tmp=
+trap '[ -z "$tmp" ] || rm -rf "$tmp"' EXIT
+trap 'exit 1' HUP INT TERM
+
+while [ $# -gt 0 ]; do
+	file=$1
+	shift
+	case $file in
+	-*)	# Too late for an option: the files before it are done.
+		if takes_value "$file" && [ $# -gt 0 ]; then
+			file="$file $1"
+			shift
+		fi
+		echo "warning: option \"$file\" after filename(s) ignored"
+		continue ;;
+	esac
+	if [ ! -r "$file" ]; then
+		echo "error: cannot read file $file"
+		exit 1
+	fi
+	[ -n "$tmp" ] || tmp=$(mktemp -d "${TMPDIR:-/tmp}/mig.XXXXXX") || exit 1
+	# The compiler takes a .defs for something to link: it gets a copy
+	# with a C name, whose lines say where they are from.
+	src=$tmp/$(basename "$file" .defs).$$.c
+	{ echo "#line 1 \"$file\""; cat "$file"; } > "$src"
+	"$cc" -E -arch "$arch" "${target[@]}" -D__MACH30__ "${cppflags[@]}" \
+	    -I "$(dirname "$file")" "${sdk[@]}" "$src" |
+	    "$migcom" "${migflags[@]}" || exit 1
+	rm -f "$src"
+done
 exit 0
-
