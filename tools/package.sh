@@ -41,19 +41,46 @@ mkdir -p "$work/$name"
 [ "$(basename "$tc")" = Default.xctoolchain ] ||
     mv "$work/$name/$(basename "$tc")" "$work/$name/Default.xctoolchain"
 
-# llvm_host's part, its absolute paths made placeholders.
-mkdir -p "$work/$name/llvm_host"
-(cd "$host" && tar -cf - lib/cmake include lib/*.a bin/*tblgen* \
-    tools/clang/include tools/lld/include) | tar -C "$work/$name/llvm_host" -xf -
-find "$work/$name/llvm_host/lib/cmake" -name '*.cmake' -exec \
-    sed -i -e "s#$(cd "$host" && pwd)#@LLVM_HOST@#g" -e "s#$top#@TOOLCHAIN_SRC@#g" {} +
-if grep -rq "$top\|$(cd "$host" && pwd)" "$work/$name/llvm_host/lib/cmake"; then
-	echo "package.sh: a build path is left in llvm_host's cmake files" >&2
+# llvm_host's part, its absolute paths made placeholders. The sources it
+# was configured from are the ones its LLVMConfig.cmake names: this
+# checkout, or another (an installed llvm_host names its release's
+# sources) whose llvm/ must then be this checkout's. The build system's
+# own files (Makefiles, cmake_install.cmake, CMakeFiles) stay out: they
+# only name the build tree.
+host=$(cd "$host" && pwd)
+src=$(sed -n 's#^set(LLVM_CMAKE_DIR "\(.*\)/llvm/llvm/cmake/modules")$#\1#p' \
+    "$host/lib/cmake/llvm/LLVMConfig.cmake")
+[ -n "$src" ] || { echo "package.sh: llvm_host's LLVMConfig.cmake names no sources" >&2; exit 1; }
+if [ "$src" != "$top" ] && ! diff -rq --no-dereference -x __pycache__ "$src/llvm" "$top/llvm" > /dev/null; then
+	echo "package.sh: llvm_host was configured from $src, whose llvm/ is not this checkout's" >&2
 	exit 1
 fi
+mkdir -p "$work/$name/llvm_host"
+(cd "$host" && tar -cf - --exclude=CMakeFiles --exclude=Makefile \
+    --exclude=cmake_install.cmake lib/cmake include lib/*.a bin/*tblgen* \
+    tools/clang/include tools/lld/include) | tar -C "$work/$name/llvm_host" -xf -
+find "$work/$name/llvm_host/lib/cmake" -name '*.cmake' -exec \
+    sed -i -e "s#$host#@LLVM_HOST@#g" -e "s#$src#@TOOLCHAIN_SRC@#g" \
+    -e "s#$top#@TOOLCHAIN_SRC@#g" {} +
 
 cp "$top/tools/MANIFEST" "$work/$name/MANIFEST"
 printf 'version %s\ncommit %s\n' "$ver" "$($GIT rev-parse HEAD)" > "$work/$name/BUILDINFO"
+
+# No text file of the archive names a path of the build host: the build's
+# own directories, the home directory, or the top directory they are under
+# (/work/ for /work/build/...), unless it is a system one. Binaries are
+# not checked: the compilers put their sources' paths in them (__FILE__).
+tc=$(cd "$tc" && pwd)
+set -- -e "$top" -e "$host" -e "$src" -e "$tc" -e "$out" -e "$HOME/"
+for p in "$top" "$host" "$src" "$tc" "$out"; do
+	root=/$(printf '%s\n' "$p" | cut -d/ -f2)/
+	case $root in /usr/|/home/|/tmp/|/opt/|/var/|/bin/|/lib/|/etc/) ;; *) set -- "$@" -e "$root" ;; esac
+done
+if leaks=$(grep -rlIF "$@" "$work/$name"); then
+	echo "package.sh: a path of the build host is left in:" >&2
+	printf '%s\n' "$leaks" | sed "s#^$work/##" | head -20 >&2
+	exit 1
+fi
 
 # Deterministic archives: sorted, no owners, the commit's date.
 when=$($GIT log -1 --format=%cI)
