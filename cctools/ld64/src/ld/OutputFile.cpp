@@ -4924,6 +4924,24 @@ void OutputFile::buildDylibOrdinalMapping(ld::Internal& state)
 		}
 	}
 
+	// A symbol whose dylib got no ordinal above, as that dylib was left
+	// out: its other symbols went to synthetic dylibs ($ld$previous), or
+	// none of its symbols but this one is used. libswift_Builtin_float's
+	// symbols are libswiftDarwin's before 15.0, and
+	// __swift_FORCE_LOAD_$_swiftDarwin stays in libswiftDarwin. The dylib
+	// shares an install path with one that has an ordinal: map it to that
+	// one, as two dylibs with one install path are above.
+	for (const ld::Internal::FinalSection* sect : state.sections) {
+		if ( sect->type() != ld::Section::typeImportProxies) { continue; }
+		for (const ld::Atom* atom : sect->atoms) {
+			auto dylib = dynamic_cast<const ld::dylib::File*>(atom->file());
+			int ordinal;
+			if ( (dylib != NULL) && (dylib->installPath() != NULL) && (_dylibToOrdinal.count(dylib) == 0)
+			     && this->hasOrdinalForInstallPath(dylib->installPath(), &ordinal) )
+				_dylibToOrdinal[dylib] = ordinal;
+		}
+	}
+
 	_noReExportedDylibs = !hasReExports;
 }
 
