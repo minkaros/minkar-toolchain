@@ -19,7 +19,7 @@
 # commit's date), so __DATE__ and __TIME__ in the tools do not change
 # their bytes.
 llvm | llvm | swift-6.4.2-RELEASE (LLVM 21.1.6), tapi-1600.0.11.8 (libtapi, on LLVM 21) | 69b43e86ccad699c4c51c5a02af92ba24982cb2f | clang --version: Apple clang version 21.1.6
-cctools | cctools | PureDarwin cctools, ld64-609 | ceeb4816e6715e3b5158778a4c71dbbd89c36852 | ld64 -v: PROJECT:pdcctools
+cctools | cctools | PureDarwin cctools, ld64-609 | c953f9b8da5f74033370b9df7716d33abbe2412c | ld64 -v: PROJECT:pdcctools
 mig | mig | bootstrap_cmds-138 | 06b6b8857e1f11fefdbff9b441819e3e6cd5e257 | -
 xar | xar | PureDarwin xar | 778e860acbf15e96b615735caf87c99bf6a3ed5a | -
 gmake | gmake | GNU make 4.4.1 | 2d1f9546a24250b10dc3f8956f5d2023b7d18360 | gmake --version: GNU Make 4.4.1
